@@ -505,6 +505,7 @@ export function importRenderPlugin({
         sourcemap = !!config.build?.sourcemap;
       },
       async configureServer(viteServer) {
+        if (viteServer.config.mode === 'test') return;
         const [{ getDevWidgetStyles }, environment] = await Promise.all([
           import('@/dev/meta'),
           import('@/internal/environment'),
