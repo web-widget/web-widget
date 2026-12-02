@@ -252,4 +252,28 @@ describe('processCssLinks', () => {
     ]);
     expect(styleMap['routes/page.tsx']).toBeUndefined();
   });
+
+  test('preserves legacy media query syntax without upgrading to range syntax', async () => {
+    const cssContent =
+      '@media (min-width: 768px) and (max-width: 1024px) { .card { background: url(./bg.png); } }';
+    await writeCss('assets/sub/responsive.css', cssContent);
+
+    const { styleMap } = await processCssLinks({
+      linkMap: {
+        'routes/page.tsx': [
+          { rel: 'stylesheet', href: '/assets/sub/responsive.css' },
+        ],
+      },
+      base: '/',
+      clientOutDir: tmpDir,
+      assetsDir: 'assets',
+      cssConfig: { inlineStrategy: 'always', inlineThreshold: 0 },
+    });
+
+    const inlined = styleMap['routes/page.tsx']!;
+    expect(inlined).toContain('min-width:768px');
+    expect(inlined).toContain('max-width:1024px');
+    expect(inlined).not.toMatch(/width\s*[<>]=|[<>]=\s*width/);
+    expect(inlined).toContain('/assets/sub/bg.png');
+  });
 });
