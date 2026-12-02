@@ -2,7 +2,7 @@ import path from 'node:path';
 import * as esModuleLexer from 'es-module-lexer';
 import MagicString from 'magic-string';
 import type { Plugin } from 'vite';
-import { hasDefaultExport } from './module-exports';
+import { hasRenderableExport } from './module-exports';
 import { collectRouteModuleAssets } from '@/internal/collect-route-assets';
 import { getWebRouterPluginApi } from '@/internal/manifest';
 import { applyToServerEnvironment } from '@/internal/environment';
@@ -59,7 +59,7 @@ export function exportRenderPlugin({
             );
           }
 
-          if (!exports.some(({ n }) => n === 'default')) {
+          if (!exports.some(({ n }) => n === 'default' || n === 'fallback')) {
             return null;
           }
 
@@ -78,7 +78,7 @@ export function exportRenderPlugin({
             );
           }
 
-          if (deriveExports) {
+          if (deriveExports && exports.some(({ n }) => n === 'default')) {
             const defaultExportSpecifier = exports.find(
               ({ n }) => n === 'default'
             );
@@ -150,7 +150,7 @@ export function exportRenderPlugin({
           }
 
           try {
-            if (!(await hasDefaultExport(code, id))) {
+            if (!(await hasRenderableExport(code, id))) {
               return null;
             }
           } catch (error) {
