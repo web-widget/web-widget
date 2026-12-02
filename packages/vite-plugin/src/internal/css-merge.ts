@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs/promises';
-import { transform, type Url } from 'lightningcss';
+import { Features, transform, type Url } from 'lightningcss';
 import type { LinkDescriptor } from '@web-widget/helpers';
 
 /** CSS processing configuration. */
@@ -45,6 +45,8 @@ function rebaseCssUrls(content: string, cssFileUrl: string): string {
       code: new TextEncoder().encode(content),
       errorRecovery: true,
       minify: true,
+      // URL rebasing must not upgrade media queries beyond the original CSS target.
+      include: Features.MediaQueries,
       visitor: {
         Url(url: Url): Url | void {
           const urlStr = url.url;
