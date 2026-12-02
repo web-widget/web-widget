@@ -1,5 +1,6 @@
 import { describe, expect, jest, test } from '@jest/globals';
 import {
+  importRenderPlugin,
   transformWidgetImports,
   type TransformWidgetImportsContext,
   type TransformWidgetImportsOptions,
@@ -344,9 +345,7 @@ describe('transformWidgetImports', () => {
       expect(result?.code).toContain(
         "import Counter from './Counter@widget.vue';"
       );
-      expect(result?.code).toContain(
-        'import: "/src/Counter@widget.vue"'
-      );
+      expect(result?.code).toContain('import: "/src/Counter@widget.vue"');
       expect(result?.code).not.toContain('__$widget0$__');
     });
   });
@@ -378,5 +377,33 @@ describe('transformWidgetImports', () => {
           'const B = widget(() => import(\'./B@widget.vue\'), { import: "/src/B@widget.vue", name: "B" });'
       );
     });
+  });
+});
+
+describe('importRenderPlugin', () => {
+  test('skips dev widget style setup during configureServer in test mode', async () => {
+    const [plugin] = importRenderPlugin({
+      nativeFilter: /\.(?:tsx?|vue)$/,
+      importPattern: IMPORT_PATTERN,
+      importerPattern: /\.(?:tsx?|vue)$/,
+      conventionImporterPattern: /@(?:route|widget)\./,
+      adapterModule: ADAPTER_MODULE,
+      defaults: {},
+      testModuleImports: 'preserve',
+    });
+    const configureServer =
+      typeof plugin.configureServer === 'function'
+        ? plugin.configureServer
+        : plugin.configureServer?.handler;
+
+    await expect(
+      configureServer?.call(
+        {} as any,
+        {
+          config: { mode: 'test' },
+          environments: {},
+        } as any
+      )
+    ).resolves.toBeUndefined();
   });
 });
