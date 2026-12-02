@@ -33,10 +33,9 @@ describe('widget transform plugin construction', () => {
       (candidate) => candidate.name === '@web-widget:import-render'
     );
     const transform = plugin?.transform as
-      | { handler: Function }
-      | Function
-      | undefined;
-    if (!plugin || !transform) throw new Error('Missing import-render transform.');
+      { handler: Function } | Function | undefined;
+    if (!plugin || !transform)
+      throw new Error('Missing import-render transform.');
     return {
       configResolved: plugin.configResolved as Function,
       handler: typeof transform === 'function' ? transform : transform.handler,
@@ -126,7 +125,10 @@ describe('widget transform plugin construction', () => {
     '/project/src/Counter.spec.ts?import',
     '/project/src/__tests__/Counter.ts',
   ])('preserves widget imports in test importer %s', async (id) => {
-    const plugins = createWidgetTransformPlugins({ transforms: [html] }, '/project');
+    const plugins = createWidgetTransformPlugins(
+      { transforms: [html] },
+      '/project'
+    );
     const { configResolved, handler } = importRenderHandler(plugins);
     await configResolved({
       command: 'serve',
@@ -186,7 +188,10 @@ describe('widget transform plugin construction', () => {
   );
 
   test('still rewrites imports in application modules by default', async () => {
-    const plugins = createWidgetTransformPlugins({ transforms: [html] }, '/project');
+    const plugins = createWidgetTransformPlugins(
+      { transforms: [html] },
+      '/project'
+    );
     const { configResolved, handler } = importRenderHandler(plugins);
     await configResolved({
       command: 'serve',
@@ -311,5 +316,37 @@ describe('widget transform plugin construction', () => {
     expect(result?.code).toContain(
       'const HeroInteraction = /* @__PURE__ */ __$widget0$__(() => import("./HeroInteraction@widget.vue"), { import: "/src/HeroInteraction@widget.vue", name: "HeroInteraction" });'
     );
+  });
+
+  test('injects render for fallback-only modules without failing on deriveExports', async () => {
+    const plugins = createWidgetTransformPlugins(
+      {
+        transforms: [
+          {
+            ...react,
+            deriveExports: [
+              {
+                name: 'meta',
+                default: '{}',
+              },
+            ],
+          },
+        ],
+      },
+      '/project'
+    );
+    const handler = exportRenderHandler(plugins);
+    const code = 'export function fallback() { return null; }';
+    const result = await handler.call(
+      transformContext,
+      code,
+      '/project/routes/error@route.tsx'
+    );
+
+    expect(result?.code).toContain(
+      'import { render as __$render0$__ } from "@web-widget/react/adapter";'
+    );
+    expect(result?.code).toContain('export { __$render0$__ as render };');
+    expect(result?.code).not.toContain('export default');
   });
 });
