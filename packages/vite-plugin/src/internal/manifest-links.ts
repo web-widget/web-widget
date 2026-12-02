@@ -79,11 +79,9 @@ function getLinksInternal(
 
   if (containSelf) {
     push(item.file);
-  } else if (
-    path.extname(srcFileName) === '.css' &&
-    item.file.endsWith('.css')
-  ) {
-    // Plain CSS rolldown entries use the stylesheet as `file` with no `css` array.
+  } else if (item.file.endsWith('.css')) {
+    // Compiled stylesheet entries (including CSS preprocessors such as .less/.scss)
+    // emit the stylesheet as `file` with no `css` array.
     push(item.file);
   }
 

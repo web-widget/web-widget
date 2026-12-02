@@ -497,6 +497,39 @@ describe('getRouteMetaLinks', () => {
     expect(assets.cssModules).toContain('routes/base-layout.css');
     expect(assets.widgetModules).toContain('routes/Counter@widget.tsx');
   });
+
+  test('includes stylesheet links for compiled CSS preprocessor entries', () => {
+    const manifest = {
+      'routes/theme.less': {
+        file: 'assets/theme.css',
+        src: 'routes/theme.less',
+        isEntry: true,
+      },
+      'routes/page.scss': {
+        file: 'assets/page.css',
+        src: 'routes/page.scss',
+        isEntry: true,
+      },
+    } as unknown as Manifest;
+
+    expect(getLinks(manifest, 'routes/theme.less', base)).toEqual([
+      { rel: 'stylesheet', href: `${base}assets/theme.css` },
+    ]);
+
+    expect(
+      getRouteMetaLinks(
+        manifest,
+        {
+          cssModules: ['routes/theme.less', 'routes/page.scss'],
+          widgetModules: [],
+        },
+        base
+      )
+    ).toEqual([
+      { rel: 'stylesheet', href: `${base}assets/theme.css` },
+      { rel: 'stylesheet', href: `${base}assets/page.css` },
+    ]);
+  });
 });
 
 describe('getLinks widgetModuleFilter', () => {
