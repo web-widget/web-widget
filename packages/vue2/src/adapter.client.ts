@@ -51,12 +51,19 @@ export const createVueRender = ({
       }
 
       let app: Vue | null;
-      const context = { data, recovering, container }; // This is to be compatible with createVueRender's on*** lifecycle
+      // Hydration state is consumed once, but its props belong to every retry.
+      let mergedProps: Record<string, any> = data as any;
+      const context = {
+        data,
+        get recovering() {
+          return recovering;
+        },
+        container,
+      }; // This is to be compatible with createVueRender's on*** lifecycle
 
       return {
         async mount() {
           let ssrRoot: Element | Node = container;
-          let mergedProps: Record<string, any> = data as any;
 
           if (recovering) {
             const vue2ssrAttrSelector = `[data-server-rendered="true"]`;
@@ -93,9 +100,15 @@ export const createVueRender = ({
                 props: mergedProps,
               });
             },
-            errorCaptured: (err, _vm, _info) => {
+            errorCaptured: (err, vm, info) => {
               if (cacheProviderIsLoading(err)) {
                 loading = err;
+                if (info === 'setup') {
+                  // Vue handles the thrown Promise but still renders this instance.
+                  // Its setup bindings do not exist; only this discarded attempt
+                  // renders an empty node, without mutating the shared component.
+                  vm.$options.render = () => null as any;
+                }
                 return false;
               } else {
                 throw err;
@@ -113,6 +126,8 @@ export const createVueRender = ({
           }
 
           if (loading) {
+            app.$destroy();
+            app = null;
             recovering = false;
             clearContainerContent(container);
             // NOTE: Let the framework wait for the data to be ready before remounting.
